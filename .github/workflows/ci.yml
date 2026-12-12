@@ -19,6 +19,8 @@ jobs:
           cache: npm
       # npm ci rejects our Mac-made lock file on Linux (an optional Tailwind wasm package), so install normally
       - run: npm install --no-audit --no-fund
+      # route types (LayoutProps, RouteContext) are generated, not committed
+      - run: npx next typegen
       - run: npm run typecheck
       - run: npx eslint .
       - run: npm test
