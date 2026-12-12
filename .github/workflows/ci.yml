@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # placeholders only: the build needs the variables to exist, and tests use an in-memory database
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # npm ci rejects our Mac-made lock file on Linux (an optional Tailwind wasm package), so install normally
+      - run: npm install --no-audit --no-fund
+      # route types (LayoutProps, RouteContext) are generated, not committed
+      - run: npx next typegen
+      - run: npm run typecheck
+      - run: npx eslint .
+      - run: npm test
+      - run: npm run build
