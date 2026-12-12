@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ArrowRight } from "@/components/Icons";
+import Landing from "@/components/Landing";
 import WorldCard from "@/components/WorldCard";
 import { startMenuBackdrop } from "@/game/scenes/menuBackdrop";
 import { WORLDS, worldMeta } from "@/game/worlds/registry";
-import { DEMO_CLASS_ID } from "@/lib/demoClass";
 import { setWorld } from "@/lib/store";
 import { useClassroom } from "@/lib/useClassroom";
 import { useCurrentClass } from "@/lib/useCurrentClass";
@@ -21,10 +21,11 @@ export default function MainMenu() {
   const classroom = useClassroom(classId);
   const lowGraphics = classroom?.lowGraphics ?? false;
 
+  const showMenu = !loading && signedIn;
   useEffect(() => {
-    if (!backdrop.current) return;
+    if (!showMenu || !backdrop.current) return;
     return startMenuBackdrop(backdrop.current, lowGraphics);
-  }, [lowGraphics]);
+  }, [lowGraphics, showMenu]);
 
   const world = classroom ? worldMeta(classroom.worldId) : null;
 
@@ -34,8 +35,9 @@ export default function MainMenu() {
     { label: "Teacher", href: "/teacher", hint: "Class & students" },
   ];
 
-  // Without a class to play, the worlds lead to wherever the teacher can get one
-  const startHref = !signedIn ? "/sign-in" : "/teacher";
+  if (loading) return <main className="min-h-dvh bg-bg" />;
+  // visitors who aren't signed in get the landing page with the demo
+  if (!signedIn) return <Landing />;
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col overflow-x-hidden">
@@ -59,7 +61,7 @@ export default function MainMenu() {
         </div>
 
         <nav className="cw-rise flex flex-col gap-2" style={{ animationDelay: "90ms" }} aria-label="Main menu">
-          {loading ? null : classId ? (
+          {classId ? (
             <>
               <Link href={`/play/${classId}`} className="cw-menu-btn cw-menu-btn-primary">
                 <span>Play class world</span>
@@ -76,21 +78,10 @@ export default function MainMenu() {
               ))}
             </>
           ) : (
-            <>
-              {signedIn ? null : (
-                <Link href={`/play/${DEMO_CLASS_ID}`} className="cw-menu-btn cw-menu-btn-primary">
-                  <span>Try the demo</span>
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    No sign-up
-                    <ArrowRight size={18} />
-                  </span>
-                </Link>
-              )}
-              <Link href={startHref} className={signedIn ? "cw-menu-btn cw-menu-btn-primary" : "cw-menu-btn"}>
-                <span>{signedIn ? "Create your first class" : "Teacher sign in"}</span>
-                <ArrowRight size={18} />
-              </Link>
-            </>
+            <Link href="/teacher" className="cw-menu-btn cw-menu-btn-primary">
+              <span>Create your first class</span>
+              <ArrowRight size={18} />
+            </Link>
           )}
         </nav>
       </div>
@@ -115,12 +106,7 @@ export default function MainMenu() {
               active={classroom?.worldId === w.id}
               sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
               onSelect={() => {
-                if (loading) return;
-                if (!classId && !signedIn) {
-                  setWorld(DEMO_CLASS_ID, w.id);
-                  return router.push(`/play/${DEMO_CLASS_ID}`);
-                }
-                if (!classId) return router.push(startHref);
+                if (!classId) return router.push("/teacher");
                 setWorld(classId, w.id);
                 router.push(`/play/${classId}`);
               }}

@@ -88,7 +88,7 @@ function Remote() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[0.95rem] font-semibold">{s.name}</span>
-                <span className="text-xs text-muted">{totals[s.id] ?? 0} pts</span>
+                <span className="text-xs text-muted">{totals[s.id] ?? 0} {(totals[s.id] ?? 0) === 1 ? "pt" : "pts"}</span>
               </span>
               <span className={flash === s.id ? "text-gold" : "text-muted"}>
                 <Star size={18} />
