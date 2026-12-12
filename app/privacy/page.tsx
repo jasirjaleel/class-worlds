@@ -6,11 +6,11 @@ export const metadata = { title: "Privacy · Class Worlds" };
 const SECTIONS: { title: string; body: string }[] = [
   {
     title: "What we store",
-    body: "The teacher's email address and a secure hash of their password (never the password itself), class names, students' first names or nicknames, the points they earn and the reasons chosen for those points.",
+    body: "The teacher's email address and a secure hash of their password (never the password itself), class names, the nicknames or player numbers teachers use for students, the points they earn and the reasons chosen for those points.",
   },
   {
     title: "What we don't store",
-    body: "Students have no accounts, no email addresses and no passwords. We ask teachers to use first names or nicknames only. There are no ads and we don't sell any data.",
+    body: "Students have no accounts, no email addresses and no passwords. Teachers use nicknames or player numbers, not real names, unless their school has parents' consent. Who is behind each nickname stays with the teacher, on paper. There are no ads and we don't sell any data.",
   },
   {
     title: "Who can see it",
@@ -18,7 +18,11 @@ const SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: "Where it is kept",
-    body: "Login and class data are held by Supabase, and the website runs on Vercel. These servers may be outside the UAE. If your school needs data kept in a particular country, please ask before adding students.",
+    body: "Login and class data are held by Supabase, and the website runs on Vercel. Class data is stored in Frankfurt, Germany, and the website runs in the same region. If your school needs data kept in the UAE, please ask before adding students.",
+  },
+  {
+    title: "The school's role",
+    body: "A school decides whether to use Class Worlds and how. Class Worlds stores class data on the school's behalf and only to run the game. It doesn't use the data for anything else.",
   },
   {
     title: "Removing data",

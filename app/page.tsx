@@ -7,6 +7,7 @@ import { ArrowRight } from "@/components/Icons";
 import WorldCard from "@/components/WorldCard";
 import { startMenuBackdrop } from "@/game/scenes/menuBackdrop";
 import { WORLDS, worldMeta } from "@/game/worlds/registry";
+import { DEMO_CLASS_ID } from "@/lib/demoClass";
 import { setWorld } from "@/lib/store";
 import { useClassroom } from "@/lib/useClassroom";
 import { useCurrentClass } from "@/lib/useCurrentClass";
@@ -75,10 +76,21 @@ export default function MainMenu() {
               ))}
             </>
           ) : (
-            <Link href={startHref} className="cw-menu-btn cw-menu-btn-primary">
-              <span>{signedIn ? "Create your first class" : "Teacher sign in"}</span>
-              <ArrowRight size={18} />
-            </Link>
+            <>
+              {signedIn ? null : (
+                <Link href={`/play/${DEMO_CLASS_ID}`} className="cw-menu-btn cw-menu-btn-primary">
+                  <span>Try the demo</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    No sign-up
+                    <ArrowRight size={18} />
+                  </span>
+                </Link>
+              )}
+              <Link href={startHref} className={signedIn ? "cw-menu-btn cw-menu-btn-primary" : "cw-menu-btn"}>
+                <span>{signedIn ? "Create your first class" : "Teacher sign in"}</span>
+                <ArrowRight size={18} />
+              </Link>
+            </>
           )}
         </nav>
       </div>
@@ -89,7 +101,7 @@ export default function MainMenu() {
             Choose a world
           </h2>
           <p className="text-xs text-muted">
-            {classroom ? `${classroom.name} · ${classroom.students.length} students · ` : ""}First names only · No student accounts · No ads ·{" "}
+            {classroom ? `${classroom.name} · ${classroom.students.length} students · ` : ""}Nicknames only · No student accounts · No ads ·{" "}
             <Link href="/privacy" className="underline underline-offset-2 hover:text-white">
               Privacy
             </Link>
@@ -103,6 +115,11 @@ export default function MainMenu() {
               active={classroom?.worldId === w.id}
               sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
               onSelect={() => {
+                if (loading) return;
+                if (!classId && !signedIn) {
+                  setWorld(DEMO_CLASS_ID, w.id);
+                  return router.push(`/play/${DEMO_CLASS_ID}`);
+                }
                 if (!classId) return router.push(startHref);
                 setWorld(classId, w.id);
                 router.push(`/play/${classId}`);

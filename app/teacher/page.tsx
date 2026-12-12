@@ -125,6 +125,8 @@ function ClassEditor({ classId, onRenamed, onDeleted }: { classId: string; onRen
   const [names, setNames] = useState("");
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [freshFailed, setFreshFailed] = useState(false);
+  const [playerCount, setPlayerCount] = useState("");
+  const [addingPlayers, setAddingPlayers] = useState(false);
 
   if (!classroom) return null;
 
@@ -134,6 +136,20 @@ function ClassEditor({ classId, onRenamed, onDeleted }: { classId: string; onRen
     if (!list.length) return;
     addStudents(classId, list);
     setNames("");
+  };
+
+  // "Player 1", "Player 2"… carry on after any players already added
+  const addPlayers = () => {
+    const n = Math.min(60, Math.max(0, Math.floor(Number(playerCount))));
+    if (!n || addingPlayers) return;
+    const taken = new Set(classroom.students.map((s) => s.name));
+    const list: string[] = [];
+    for (let i = 1; list.length < n; i++) if (!taken.has(`Player ${i}`)) list.push(`Player ${i}`);
+    setAddingPlayers(true);
+    addStudents(classId, list)
+      .then(() => setPlayerCount(""))
+      .catch(() => alert("Couldn't add the players. Check the connection and try again."))
+      .finally(() => setAddingPlayers(false));
   };
 
   return (
@@ -160,7 +176,7 @@ function ClassEditor({ classId, onRenamed, onDeleted }: { classId: string; onRen
           <span className="text-sm text-muted">{classroom.students.length}</span>
         </div>
         <label htmlFor="new-students" className="mb-3 mt-1 block text-sm text-muted">
-          First names or nicknames only. You can paste a column from Excel.
+          Use nicknames, not real names, unless your school has parents&apos; consent. You can paste a column from Excel.
         </label>
         <div className="mb-4 flex items-start gap-2">
           <textarea
@@ -168,12 +184,29 @@ function ClassEditor({ classId, onRenamed, onDeleted }: { classId: string; onRen
             value={names}
             onChange={(e) => setNames(e.target.value)}
             rows={2}
-            placeholder="e.g. Aisha, Omar"
+            placeholder="e.g. Falcon, Comet"
             className="cw-input flex-1"
           />
           <button onClick={submitNames} className="cw-menu-btn cw-menu-btn-primary !w-auto !py-2.5 text-sm">
             Add
           </button>
+        </div>
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <label htmlFor="player-count">Or add numbered players:</label>
+          <input
+            id="player-count"
+            type="number"
+            min={1}
+            max={60}
+            value={playerCount}
+            onChange={(e) => setPlayerCount(e.target.value)}
+            placeholder="25"
+            className="cw-input !w-20"
+          />
+          <button onClick={addPlayers} disabled={addingPlayers} className="cw-menu-btn !w-auto !py-2 text-sm disabled:opacity-50">
+            Add players
+          </button>
+          <span className="basis-full text-xs">Keep a paper list of who is which player. It never goes online.</span>
         </div>
         <ul className="flex flex-wrap gap-1.5">
           {classroom.students.map((s) => (

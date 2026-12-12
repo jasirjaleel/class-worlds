@@ -10,7 +10,7 @@ export type ResetPeriod = "day" | "week" | "term";
 
 export interface Student {
   id: string;
-  name: string; // first name or nickname only
+  name: string; // a nickname or player number, never a full name
   color: string;
 }
 
