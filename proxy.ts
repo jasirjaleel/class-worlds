@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/config";
 
 const PROTECTED = /^\/(play|remote|teacher|worlds|change-password)(\/|$)/;
+// the demo class lives in the visitor's browser, so its screens need no login
+const PUBLIC_DEMO = /^\/(play|remote)\/demo\/?$/;
 
 export default async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
@@ -32,7 +34,7 @@ export default async function proxy(req: NextRequest) {
   };
 
   const { pathname, search } = req.nextUrl;
-  if (!user && PROTECTED.test(pathname)) {
+  if (!user && PROTECTED.test(pathname) && !PUBLIC_DEMO.test(pathname)) {
     return redirectTo("/sign-in", `?redirect_url=${encodeURIComponent(pathname + search)}`);
   }
   // A temporary password has to be replaced before anything else. Page loads only: redirecting

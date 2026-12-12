@@ -1,4 +1,5 @@
 import { classTopic, unseenEvents } from "./classSync";
+import { DEMO_CLASS_ID, applyDemoAction, makeDemoClass } from "./demoClass";
 import type { ReasonId } from "./reasons";
 import { supabaseBrowser } from "./supabase/browser";
 import type { Classroom, WorldId } from "./types";
@@ -60,7 +61,78 @@ async function request(classId: string, send: () => Promise<Response>): Promise<
 
 const refresh = (classId: string) => request(classId, () => fetch(`/api/classes/${classId}`)).catch(() => {});
 
+// --- Demo class: kept in this browser only, shared between its tabs so the remote works in a second tab
+
+const DEMO_KEY = "cw-demo-class-v1";
+
+function loadDemo(): Classroom {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "null") as (Classroom & { savedAt?: number }) | null;
+    // anything that doesn't look like a class, or is a day old, gets a fresh demo
+    if (isDemoClass(saved) && Date.now() - (saved.savedAt ?? 0) < 86_400_000) return saved;
+  } catch {
+    // private window or blocked storage: start a fresh demo
+  }
+  return cache.get(DEMO_CLASS_ID) ?? makeDemoClass(Date.now());
+}
+
+function isDemoClass(c: unknown): c is Classroom & { savedAt?: number } {
+  const x = c as Partial<Classroom> | null;
+  return !!x && Array.isArray(x.students) && Array.isArray(x.events) && typeof x.termStart === "number" && typeof x.worldId === "string";
+}
+
+function demoChannel(): BroadcastChannel | null {
+  return typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(DEMO_KEY);
+}
+
+function saveDemo(classroom: Classroom, message: "changed" | "reset" = "changed") {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify({ ...classroom, savedAt: Date.now() }));
+  } catch {
+    // not saved: this tab still shows it
+  }
+  const channel = demoChannel();
+  channel?.postMessage(message);
+  channel?.close();
+}
+
+function startDemoSync(): () => void {
+  apply(DEMO_CLASS_ID, loadDemo());
+  const reload = (reset: boolean) => {
+    if (reset) seen.delete(DEMO_CLASS_ID); // the starting points are history, not new rewards
+    apply(DEMO_CLASS_ID, loadDemo());
+  };
+  const channel = demoChannel();
+  if (channel) channel.onmessage = (e) => reload(e.data === "reset");
+  // browsers without BroadcastChannel still tell other tabs when storage changes
+  const onStorage = (e: StorageEvent) => {
+    if (!channel && e.key === DEMO_KEY) reload(false);
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    channel?.close();
+    window.removeEventListener("storage", onStorage);
+    seen.delete(DEMO_CLASS_ID);
+  };
+}
+
+function demoPost(body: Record<string, unknown>): Classroom {
+  const next = applyDemoAction(loadDemo(), body, Date.now(), () => crypto.randomUUID());
+  saveDemo(next);
+  apply(DEMO_CLASS_ID, next);
+  return next;
+}
+
+/** Back to the starting demo class, in every open tab. */
+export function resetDemo() {
+  const fresh = makeDemoClass(Date.now());
+  saveDemo(fresh, "reset");
+  seen.delete(DEMO_CLASS_ID); // the starting points are history, not new rewards
+  apply(DEMO_CLASS_ID, fresh);
+}
+
 function startSync(classId: string): () => void {
+  if (classId === DEMO_CLASS_ID) return startDemoSync();
   let live = false;
   let ticks = 0;
   refresh(classId);
@@ -118,6 +190,7 @@ export function subscribe(classId: string, onMessage: (msg: StoreMessage) => voi
 }
 
 async function post(classId: string, body: Record<string, unknown>): Promise<Classroom> {
+  if (classId === DEMO_CLASS_ID) return demoPost(body);
   const res = await request(classId, () =>
     fetch(`/api/classes/${classId}`, {
       method: "POST",

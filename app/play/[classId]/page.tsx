@@ -15,11 +15,13 @@ import {
   setSoundVolume,
   subscribeSound,
 } from "@/game/engine/sound";
-import { worldMeta } from "@/game/worlds/registry";
+import { WORLDS, worldMeta } from "@/game/worlds/registry";
 import type { WorldInstance } from "@/game/worlds/types";
 import { CLASS_STEPS, classGoal, classSteps, classTotal, goalReached } from "@/lib/points";
 import { reasonMessage } from "@/lib/reasons";
-import { getCached, updateSettings } from "@/lib/store";
+import { DEMO_CLASS_ID } from "@/lib/demoClass";
+import { getCached, resetDemo, setWorld, updateSettings } from "@/lib/store";
+import type { WorldId } from "@/lib/types";
 import { currentTotals, useClassroom } from "@/lib/useClassroom";
 
 const PERIOD_LABEL = { day: "Today", week: "This week", term: "This term" };
@@ -40,6 +42,7 @@ interface StepMoment {
 function PlayScreen() {
   const { classId } = useParams<{ classId: string }>();
   const roam = useSearchParams().get("roam") === "1";
+  const demo = classId === DEMO_CLASS_ID;
   const worldRef = useRef<WorldInstance | null>(null);
   const [fps, setFps] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -97,7 +100,7 @@ function PlayScreen() {
 
   const [remoteUrl, setRemoteUrl] = useState("");
   useEffect(() => {
-    if (!showRemote) return;
+    if (!showRemote || demo) return;
     const { protocol, hostname, port } = window.location;
     // Phones can't open "localhost", so in development point the QR code at this computer's Wi-Fi address
     const local = hostname === "localhost" || hostname === "127.0.0.1";
@@ -109,7 +112,7 @@ function PlayScreen() {
         return QRCode.toDataURL(url, { margin: 1, width: 220 });
       })
       .then(setQr);
-  }, [showRemote, classId]);
+  }, [showRemote, classId, demo]);
 
   if (!classroom) return <main className="h-dvh bg-bg" />;
 
@@ -139,6 +142,27 @@ function PlayScreen() {
               {roam && " · Drag to look around"}
             </span>
           </div>
+          {demo && (
+            <>
+              <label className="cw-control h-11">
+                <span className="sr-only">World</span>
+                <select
+                  value={classroom.worldId}
+                  onChange={(e) => setWorld(classId, e.target.value as WorldId)}
+                  className="bg-transparent text-sm font-semibold text-white outline-none"
+                >
+                  {WORLDS.map((w) => (
+                    <option key={w.id} value={w.id} className="bg-bg">
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="cw-control h-11" onClick={resetDemo}>
+                Reset demo
+              </button>
+            </>
+          )}
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
           <span className="hidden font-mono text-[0.6875rem] text-white/70 [text-shadow:0_1px_3px_#000] sm:inline" data-testid="fps">
@@ -185,10 +209,24 @@ function PlayScreen() {
 
       {showRemote && (
         <div className="cw-panel absolute right-3 top-16 z-20 w-64 p-4 text-sm sm:right-4">
-          <p className="cw-heading mb-3 text-base text-white">Scan with your phone</p>
-          {qr && <img src={qr} alt="QR code for the remote" className="mb-3 w-full rounded-xl bg-white p-2" />}
-          {remoteUrl && <p className="mb-2 break-all font-mono text-[0.6875rem] text-gold">{remoteUrl}</p>}
-          <p className="text-xs leading-snug text-muted">Sign in on your phone once and it stays signed in. A student who scans this only sees the sign-in page.</p>
+          {demo ? (
+            <>
+              <p className="cw-heading mb-2 text-base text-white">Try the remote</p>
+              <p className="mb-3 text-xs leading-snug text-muted">
+                In a real class the teacher uses their phone. In this demo, open the remote in a new tab on this computer, give a point, then come back to watch.
+              </p>
+              <a href="/remote/demo" target="_blank" rel="noopener" className="cw-menu-btn cw-menu-btn-primary !justify-center !py-2.5 text-sm">
+                Open the remote
+              </a>
+            </>
+          ) : (
+            <>
+              <p className="cw-heading mb-3 text-base text-white">Scan with your phone</p>
+              {qr && <img src={qr} alt="QR code for the remote" className="mb-3 w-full rounded-xl bg-white p-2" />}
+              {remoteUrl && <p className="mb-2 break-all font-mono text-[0.6875rem] text-gold">{remoteUrl}</p>}
+              <p className="text-xs leading-snug text-muted">Sign in on your phone once and it stays signed in. A student who scans this only sees the sign-in page.</p>
+            </>
+          )}
         </div>
       )}
 
